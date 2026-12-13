@@ -29,9 +29,10 @@ tf.random.set_seed(42)
 os.makedirs("results", exist_ok=True)
 WINDOW = 24          # use the last 24 hours to predict the next hour
 
-# ---------------------------------------------------------------------
+
 # STEP 1: LOAD DATA
-# ---------------------------------------------------------------------
+
+
 df = pd.read_csv("data/pollution.csv")
 print("Raw data shape:", df.shape)
 
@@ -45,9 +46,10 @@ df = df[["pm2.5", "DEWP", "TEMP", "PRES", "cbwd", "Iws", "Is", "Ir"]]
 df.columns = ["pollution", "dew", "temp", "press", "wnd_dir", "wnd_spd", "snow", "rain"]
 print(df.head())
 
-# ---------------------------------------------------------------------
+
 # STEP 2: PREPROCESSING
-# ---------------------------------------------------------------------
+
+
 # 2a) Missing-value handling.
 #     'pollution' is empty (NA) for some hours. The first 24 hours of the file
 #     have no reading at all, so we drop those leading rows. For the remaining
@@ -72,9 +74,11 @@ df = df[cols]
 scaler = MinMaxScaler(feature_range=(0, 1))
 scaled = scaler.fit_transform(df.values)
 
-# ---------------------------------------------------------------------
+
+
 # STEP 3: CREATE SLIDING WINDOWS
-# ---------------------------------------------------------------------
+
+
 # For every hour t we build:
 #   X = data of hours (t-24 ... t-1)   -> shape (24, n_features)
 #   y = pollution at hour t            -> single number
@@ -88,9 +92,10 @@ def make_windows(data, window):
 X, y = make_windows(scaled, WINDOW)
 n_features = X.shape[2]
 
-# ---------------------------------------------------------------------
+
 # STEP 4: TRAIN / TEST SPLIT (chronological!)
-# ---------------------------------------------------------------------
+
+
 # For time series we must NOT shuffle: we train on the past (first 80 %)
 # and test on the future (last 20 %). Shuffling would leak future info.
 split = int(len(X) * 0.8)
@@ -98,9 +103,10 @@ X_train, X_test = X[:split], X[split:]
 y_train, y_test = y[:split], y[split:]
 print(f"\nTrain samples: {len(X_train)} | Test samples: {len(X_test)}")
 
-# ---------------------------------------------------------------------
+
 # STEP 5: DEFINE THE MODELS
-# ---------------------------------------------------------------------
+
+
 def build_ann():
     """ANN: flattens the 24x8 window into one long vector and feeds it
     through dense layers. It has NO notion of time order."""
@@ -125,9 +131,11 @@ def build_lstm():
     m.compile(optimizer="adam", loss="mse", metrics=["mae"])
     return m
 
-# ---------------------------------------------------------------------
+
 # STEP 6: TRAIN + EVALUATE
-# ---------------------------------------------------------------------
+
+
+
 def inverse_pm25(values):
     """Undo the MinMax scaling for the pollution column only, so the
     errors are reported in real units (ug/m3)."""
@@ -169,9 +177,10 @@ results["Naive baseline (previous hour)"] = {
     "RMSE": float(np.sqrt(mean_squared_error(actual, naive))),
 }
 
-# ---------------------------------------------------------------------
+
 # STEP 7: SAVE RESULTS + PLOTS
-# ---------------------------------------------------------------------
+
+
 with open("results/metrics.json", "w") as f:
     json.dump(results, f, indent=2)
 print("\nFINAL RESULTS (test set, units: ug/m3)")
